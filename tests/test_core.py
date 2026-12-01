@@ -146,7 +146,14 @@ def test_keyword_indexing(fodo):
          res.x(turn=..., particle=1), res.x[()])
     for a, b in zip(J, P):
         assert np.array_equal(np.asarray(a), np.asarray(b))
-    assert "x(turn=n, particle=i)" in repr(res.x)
+    # repr shows Julia values with :python => true, for which SciBmad writes its hints in
+    # Python syntax (SciBmad after 0.8.0; 0.8.0 shows Julia's)
+    t = jl("struct PyTestShow end; Base.show(io::IO, ::PyTestShow) = "
+           "print(io, get(io, :python, false)::Bool ? \"python\" : \"julia\"); PyTestShow()")
+    assert repr(t) == "python"
+    hint = "x(turn=n, particle=i)" if jl("isdefined(SciBmad, :_kwindex)") else \
+           "x[turn=n, particle=i]"
+    assert hint in repr(res.x)
     tw = sb.twiss(bl, chrom=2)
     assert tw.q1(delta=1) == julia.seval("tw -> tw.q1[delta=1]")(tw)
 
